@@ -162,6 +162,9 @@ class Panel(QWidget):
     def __init__(self, cfg: dict, scanner: Scanner, arrow: ArrowLayer):
         super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
                          | Qt.WindowType.Tool)
+        # Windows can send messages to this window before __init__ finishes,
+        # so this must exist first (nativeEvent checks it).
+        self.hotkeys: HotkeyManager | None = None
         self.cfg, self.scanner, self.arrow = cfg, scanner, arrow
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
@@ -280,7 +283,8 @@ class Panel(QWidget):
 
     # ---- native events (hotkeys) -------------------------------------------
     def nativeEvent(self, event_type, message):
-        if self.hotkeys.handle_native_event(message):
+        hotkeys = getattr(self, "hotkeys", None)
+        if hotkeys is not None and hotkeys.handle_native_event(message):
             return True, 0
         return super().nativeEvent(event_type, message)
 
@@ -336,7 +340,8 @@ class Panel(QWidget):
 
     def quit(self):
         self.timer.stop()
-        self.hotkeys.unregister_all()
+        if self.hotkeys:
+            self.hotkeys.unregister_all()
         self.scanner.close()
         QApplication.quit()
 
