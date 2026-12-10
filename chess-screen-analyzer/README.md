@@ -52,9 +52,17 @@ If the board shows a different known position, add `--fen "<FEN>"`.
 
 ## 4. Run
 
-```
-python main.py
-```
+**Double-click `Chess Analyzer.pyw`** (no console window). Messages go to
+`chess_analyzer.log` in the same folder.
+
+* Desktop shortcut: right-click `Chess Analyzer.pyw`, choose **Show more options**,
+  then **Send to > Desktop (create shortcut)**.
+* Start with Windows: press **Win+R**, type `shell:startup`, press Enter, and put
+  a shortcut to `Chess Analyzer.pyw` in that folder.
+* Something wrong? Double-click `Chess Analyzer (troubleshoot).bat` instead. It
+  shows all messages and errors in a window that stays open.
+
+From a Command Prompt, `python main.py` still works too.
 
 | Key | Action |
 |---|---|

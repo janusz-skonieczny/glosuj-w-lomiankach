@@ -463,8 +463,7 @@ def run_overlay(cfg: dict) -> int:
         print("  Global hotkeys are not available here; use the panel buttons.")
     print(f"  Piece pictures loaded: {len(scanner.sets)}"
           + ("" if scanner.sets else " (open a starting position and click Calibrate)"))
-    print("  Keep this window open. Close the app with the X on the panel or "
-          f"{cfg['hotkey_quit']}.")
+    print(f"  Close the app with the X on the panel or {cfg['hotkey_quit']}.")
     sys.stdout.flush()
     if cfg.get("auto_scan_on_start"):
         panel.toggle_auto()

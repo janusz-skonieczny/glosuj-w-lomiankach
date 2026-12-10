@@ -5,3 +5,4 @@ build/
 dist/
 *.spec
 debug*.png
+chess_analyzer.log

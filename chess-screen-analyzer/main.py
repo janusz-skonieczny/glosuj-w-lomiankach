@@ -101,7 +101,22 @@ def draw_result(img, res):
     return out
 
 
+def _setup_output() -> None:
+    """Started by double-click (pythonw) there is no console: write to a log file instead."""
+    if sys.stdout is None or sys.stderr is None:
+        log = open(Path(__file__).resolve().parent / "chess_analyzer.log", "w",
+                   encoding="utf-8", buffering=1)
+        sys.stdout = sys.stdout or log
+        sys.stderr = sys.stderr or log
+    import faulthandler
+    try:
+        faulthandler.enable(sys.stderr)  # report hard crashes instead of closing silently
+    except (AttributeError, ValueError, OSError):
+        pass
+
+
 def main() -> int:
+    _setup_output()
     ap = argparse.ArgumentParser(description="Find a chessboard on screen and analyze it with Stockfish.")
     ap.add_argument("--check", action="store_true", help="test libraries, Stockfish and screen capture")
     ap.add_argument("--image", help="analyze this screenshot file instead of the screen")
