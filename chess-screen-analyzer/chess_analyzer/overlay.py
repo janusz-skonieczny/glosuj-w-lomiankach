@@ -392,12 +392,15 @@ class Panel(QWidget):
                 msg = f"Calibration failed: {e}"
             except Exception as e:
                 msg = f"Calibration failed: {type(e).__name__}: {e}"
+            print(f"[calibrate] {msg}", flush=True)
             self.message.emit(msg)
             self.busy = False
         threading.Thread(target=work, daemon=True).start()
 
     def show_result(self, res: ScanResult):
         self.busy = False
+        if not res.unchanged:
+            print(f"[scan] {res.status}: {res.message or res.fen}", flush=True)
         if res.unchanged and res is self.last:
             return
         self.last = res
@@ -434,8 +437,29 @@ def run_overlay(cfg: dict) -> int:
     panel = Panel(cfg, scanner, arrow)
     arrow.setGeometry(QGuiApplication.primaryScreen().geometry())
     arrow.show()
-    panel.show()
     panel.adjustSize()
+    # If the saved position is off every screen (e.g. a monitor was unplugged),
+    # put the panel back in the top-left corner of the main screen.
+    if not any(sc.availableGeometry().contains(panel.pos()) for sc in QGuiApplication.screens()):
+        g = QGuiApplication.primaryScreen().availableGeometry()
+        panel.move(g.x() + 40, g.y() + 40)
+    panel.show()
+    panel.raise_()
+    print("Chess Analyzer is running.")
+    print(f"  Panel: top-left of the screen at ({panel.x()}, {panel.y()}), size {panel.width()}x{panel.height()}.")
+    hk = panel.hotkeys
+    if hk and hk.available:
+        print(f"  Hotkeys: scan {cfg['hotkey_scan']}, auto {cfg['hotkey_toggle_auto']}, "
+              f"hide {cfg['hotkey_hide']}, quit {cfg['hotkey_quit']}.")
+        for err in hk.errors:
+            print(f"  Hotkey problem: {err}")
+    else:
+        print("  Global hotkeys are not available here; use the panel buttons.")
+    print(f"  Piece pictures loaded: {len(scanner.sets)}"
+          + ("" if scanner.sets else " (open a starting position and click Calibrate)"))
+    print("  Keep this window open. Close the app with the X on the panel or "
+          f"{cfg['hotkey_quit']}.")
+    sys.stdout.flush()
     if cfg.get("auto_scan_on_start"):
         panel.toggle_auto()
     # Start the engine in the background so the first scan is fast.
