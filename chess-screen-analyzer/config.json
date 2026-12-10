@@ -16,6 +16,7 @@
   "default_side_to_move": "white",
   "uncertainty_ratio": 0.8,
   "show_arrow": true,
+  "exclude_overlay_from_capture": true,
   "panel_x": 40,
   "panel_y": 40,
   "panel_opacity": 0.88

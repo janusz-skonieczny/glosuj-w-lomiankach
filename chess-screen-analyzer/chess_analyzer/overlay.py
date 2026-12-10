@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QPushButton, QVB
                              QWidget)
 
 from .config import save_config
-from .hotkeys_win import HotkeyManager, exclude_from_capture
+from .hotkeys_win import HotkeyThread, exclude_from_capture
 from .pipeline import ScanResult, Scanner, grab_screen
 from .recognize import CalibrationError
 
@@ -158,13 +158,13 @@ class Panel(QWidget):
     scan_done = pyqtSignal(object)
     captured = pyqtSignal()
     message = pyqtSignal(str)
+    hotkey = pyqtSignal(str)      # emitted from the hotkey thread, handled on the Qt thread
 
     def __init__(self, cfg: dict, scanner: Scanner, arrow: ArrowLayer):
         super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
                          | Qt.WindowType.Tool)
-        # Windows can send messages to this window before __init__ finishes,
-        # so this must exist first (nativeEvent checks it).
-        self.hotkeys: HotkeyManager | None = None
+        self.hotkeys: HotkeyThread | None = None
+        self._capture_checked = False
         self.cfg, self.scanner, self.arrow = cfg, scanner, arrow
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
@@ -247,12 +247,17 @@ class Panel(QWidget):
         self.captured.connect(self._restore_after_capture)
         self.message.connect(self.status.setText)
 
-        self.hotkeys = HotkeyManager(int(self.winId()))
-        hk = [("hotkey_scan", self.request_scan), ("hotkey_toggle_auto", self.toggle_auto),
-              ("hotkey_hide", self.toggle_hidden), ("hotkey_quit", self.quit),
-              ("hotkey_calibrate", self.request_calibrate)]
-        for key, fn in hk:
-            self.hotkeys.register(cfg.get(key, ""), fn)
+        # Hotkeys run on their own thread; each press is passed here as a signal.
+        self._hotkey_actions = {"scan": self.request_scan, "auto": self.toggle_auto,
+                                "hide": self.toggle_hidden, "quit": self.quit,
+                                "calibrate": self.request_calibrate}
+        self.hotkey.connect(lambda name: self._hotkey_actions[name]())
+        bindings = [(cfg.get(key, ""), (lambda n=name: self.hotkey.emit(n)))
+                    for key, name in (("hotkey_scan", "scan"), ("hotkey_toggle_auto", "auto"),
+                                      ("hotkey_hide", "hide"), ("hotkey_quit", "quit"),
+                                      ("hotkey_calibrate", "calibrate"))]
+        self.hotkeys = HotkeyThread(bindings)
+        self.hotkeys.start()
         notes = []
         if not self.hotkeys.available:
             notes.append("Global hotkeys work on Windows only; use the buttons.")
@@ -277,16 +282,17 @@ class Panel(QWidget):
 
     def showEvent(self, e):
         super().showEvent(e)
+        if not self._capture_checked:
+            self._capture_checked = True
+            # Run once the windows exist on screen (after the event loop has started).
+            QTimer.singleShot(200, self._exclude_from_capture)
+
+    def _exclude_from_capture(self):
+        if not self.cfg.get("exclude_overlay_from_capture", True):
+            return
         ok1 = exclude_from_capture(int(self.winId()))
         ok2 = exclude_from_capture(int(self.arrow.winId()))
         self.capture_safe = ok1 and ok2
-
-    # ---- native events (hotkeys) -------------------------------------------
-    def nativeEvent(self, event_type, message):
-        hotkeys = getattr(self, "hotkeys", None)
-        if hotkeys is not None and hotkeys.handle_native_event(message):
-            return True, 0
-        return super().nativeEvent(event_type, message)
 
     # ---- dragging ----------------------------------------------------------
     def mousePressEvent(self, e):
@@ -341,7 +347,7 @@ class Panel(QWidget):
     def quit(self):
         self.timer.stop()
         if self.hotkeys:
-            self.hotkeys.unregister_all()
+            self.hotkeys.stop()
         self.scanner.close()
         QApplication.quit()
 

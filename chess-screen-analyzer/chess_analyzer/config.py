@@ -31,6 +31,7 @@ DEFAULTS = {
     "default_side_to_move": "white",
     "uncertainty_ratio": 0.80,
     "show_arrow": True,
+    "exclude_overlay_from_capture": True,
     "panel_x": 40,
     "panel_y": 40,
     "panel_opacity": 0.88,

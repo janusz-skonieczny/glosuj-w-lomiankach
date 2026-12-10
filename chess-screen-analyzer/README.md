@@ -114,6 +114,7 @@ grid and the best-move arrow.
 | `monitor` | 0 = all monitors, 1 = first, 2 = second... |
 | `default_side_to_move` | used when it can't be inferred |
 | `uncertainty_ratio` | lower = stricter (0.80 default) |
+| `exclude_overlay_from_capture` | `true`: Windows hides the overlay from screenshots. Set to `false` if the app crashes on start |
 
 ## How it works
 
