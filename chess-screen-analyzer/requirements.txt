@@ -1,0 +1,6 @@
+# Runtime (all have Python 3.14 wheels for Windows)
+numpy>=2.1
+opencv-python>=4.10
+chess>=1.10
+mss>=9.0
+PyQt6>=6.7

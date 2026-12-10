@@ -1,0 +1,22 @@
+{
+  "stockfish_path": "C:\\Users\\jan\\Desktop\\stockfish",
+  "hotkey_scan": "F8",
+  "hotkey_toggle_auto": "F9",
+  "hotkey_hide": "F10",
+  "hotkey_quit": "ctrl+shift+F10",
+  "hotkey_calibrate": "ctrl+shift+F8",
+  "analysis_depth": 18,
+  "analysis_max_seconds": 3.0,
+  "multipv": 3,
+  "engine_threads": 2,
+  "engine_hash_mb": 128,
+  "scan_interval_seconds": 1.5,
+  "auto_scan_on_start": false,
+  "monitor": 0,
+  "default_side_to_move": "white",
+  "uncertainty_ratio": 0.8,
+  "show_arrow": true,
+  "panel_x": 40,
+  "panel_y": 40,
+  "panel_opacity": 0.88
+}

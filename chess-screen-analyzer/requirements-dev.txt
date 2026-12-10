@@ -1,0 +1,5 @@
+# Only for running the tests in tests/ (they draw fake screenshots)
+-r requirements.txt
+pytest
+cairosvg
+pillow
